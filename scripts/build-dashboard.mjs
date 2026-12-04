@@ -2,12 +2,14 @@
 // Build the tool-health dashboard (ADR-019, ADR-021) → static HTML in --out: index.html, observations.html, evals.html, status.json
 // Usage: node scripts/build-dashboard.mjs [--observations <dir>] [--out <dir>]
 // Input: docs/observations/*.json sidecars (schema_version 1); the newest by `date` feeds the pages.
+// Committed evals/results/*.json are separate from all observation and review-chain figures.
 // Optional `review_chain` key: the `aggregate` of scripts/review-chain-metrics.mjs, shown as observational figures (not evals).
 // Every string from the sidecars is escaped; no script, no external asset. Node ≥ 20, no external dependencies
 
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { checkFloor, loadInputs, newestResults } from './eval-floor.mjs';
 import { kitCss, renderFooter, renderHeader, renderPageHead } from './site-kit/render.mjs';
 
 export const SCHEMA_VERSION = 1;
@@ -311,7 +313,9 @@ export function renderOverview(m) {
       rc.aggregate.reviewed < SMALL_SAMPLE
         ? chip('evals.html#review-chain', 'neutral', `only ${rc.aggregate.reviewed} reviewed PR${rc.aggregate.reviewed === 1 ? '' : 's'}: too few to read a rate`)
         : REVIEW_CHAIN.filter((x) => x.kind === 'rate').map((x) => chip('evals.html#review-chain', 'neutral', `${x.label.toLowerCase()} ${formatChainValue(x.kind, rc.aggregate[x.key])}`)).join(''))
-    : row('quality', 'evals.html', 'Quality · evals', 'Not instrumented', 'No eval history is recorded yet');
+    : m.reviewerEval
+      ? row('quality', 'evals.html#code-reviewer-eval', 'Quality · code-reviewer eval', `${m.reviewerEval.defects.caught} / ${m.reviewerEval.defects.total}`, 'Known defects caught · committed evaluation')
+      : row('quality', 'evals.html', 'Quality · evals', 'Not instrumented', 'No validated code-reviewer result available');
   return layout('index.html', m, `<section class="glance" aria-label="Tool health">
 <a class="g-status tone-${TONE[h.status]}" href="observations.html"><span class="mark" aria-hidden="true">${MARK[h.status]}</span><span><strong>${e(TITLE[h.status])}</strong><small>${e(h.headline)} · ${e(formatDate(m.date))}</small></span><span class="chevron" aria-hidden="true">›</span></a>
 ${row('tests', source, 'Tests', `${m.tests.passed} / ${m.tests.total}`, `${failing ? `${failing} failing` : 'All passing'} · latest observation ${formatDate(m.date)}`)}
@@ -359,22 +363,75 @@ ${caution}
 <div class="callout">These are proxies from PR history, not eval scores: there is no ground truth, and "touched" does not mean "fixed".</div></div>`;
 }
 
+function reviewerEvalSection(result) {
+  if (!result) return `<section class="card" id="code-reviewer-eval" aria-labelledby="reviewer-eval-title">
+<div class="card-head"><h2 id="reviewer-eval-title">Code reviewer</h2></div>
+<div class="big text">Not instrumented</div><p class="sub">No validated committed result is available. Missing evidence is not a zero score.</p></section>`;
+  const models = result.models.length ? result.models.join(', ') : 'Not recorded';
+  const source = `${REPO_URL}/blob/main/${result.source.split('/').map(encodeURIComponent).join('/')}`;
+  const fixed = result.fixed ? `${result.fixed.repeated} / ${result.fixed.total}` : 'Not available';
+  return `<section class="card" id="code-reviewer-eval" aria-labelledby="reviewer-eval-title">
+<div class="card-head"><h2 id="reviewer-eval-title">Code reviewer<span class="tag">committed eval</span></h2><span class="note">Recorded ${e(formatDate(result.generated.slice(0, 10)))} · UTC</span></div>
+<p class="sub">Models recorded: ${e(models)} · <a href="${e(source)}">Result file</a> · <a href="${REPO_URL}/tree/main/evals">Evaluation method</a></p>
+<table><thead><tr><th scope="col">Metric</th><th scope="col">Result</th><th scope="col">What it counts</th></tr></thead><tbody>
+<tr><th scope="row">Known defects caught</th><td>${result.defects.caught} / ${result.defects.total}</td><td>Defective-case runs in which the reviewer blocked on the expected finding.</td></tr>
+<tr><th scope="row">False positives on fixes</th><td>${fixed}</td><td>Fixed-case runs in which the reviewer repeated the target finding.</td></tr>
+</tbody></table>
+<div class="callout">These are counts from the pinned suite, not live production accuracy or scores for other agents.</div></section>`;
+}
+
 export function renderEvals(m) {
   return layout('evals.html', m, `
-<div class="head"><div><h1>Agent evals</h1><p class="sub">Success rate and latency per agent.</p></div></div>
-<div class="card"><div class="big text">Not instrumented</div>
-<p class="sub">No eval set is versioned for the agents yet, so there is nothing to chart. This page stays empty rather than showing invented numbers.</p></div>${m.reviewChain ? reviewChainSection(m.reviewChain) : ''}`);
+<div class="head"><div><h1>Agent evals</h1><p class="sub">Committed code-reviewer results and separate review-chain observations.</p></div></div>
+${reviewerEvalSection(m.reviewerEval)}${m.reviewChain ? reviewChainSection(m.reviewChain) : ''}`);
 }
 
 // ---------------------------------------------------------------------------
 // Build + CLI
 // ---------------------------------------------------------------------------
 
+// Pure public projection of the exact result that the eval floor checks. Do not surface raw answers,
+// fixture text, paths to raw data or arbitrary keys from the report.
+export function reviewerEval(inputs) {
+  const latest = newestResults(inputs.results);
+  if (!latest) return null;
+  const { name, doc } = latest;
+  if (doc.schema_version !== 1 || doc.agent !== 'code-reviewer' || !Array.isArray(doc.results)) return null;
+  const runs = doc.results;
+  if (runs.some((run) => !['defect', 'fixed'].includes(run?.variant) || typeof run.pass !== 'boolean')) return null;
+  if (checkFloor(inputs).length) return null;
+  const defects = runs.filter((run) => run.variant === 'defect');
+  const fixed = runs.filter((run) => run.variant === 'fixed');
+  if (!defects.length || !fixed.length) return null;
+  // `pass: false` is not necessarily a false positive (it can mean a broken reviewer contract).
+  // Only count a repeat of the target finding from the recorded matches; unknown is never a zero.
+  const fixedKnown = fixed.every((run) => Array.isArray(run.matched) &&
+    (run.pass ? run.matched.length === 0 : run.matched.length > 0));
+  const models = Array.isArray(doc.models) ? [...new Set(doc.models.filter((m) =>
+    typeof m === 'string' && /^[a-z0-9][a-z0-9._:/-]{0,99}$/i.test(m)))].sort() : [];
+  return {
+    generated: new Date(doc.generated).toISOString(),
+    source: name,
+    models,
+    defects: { caught: defects.filter((run) => run.pass).length, total: defects.length },
+    fixed: fixedKnown ? { repeated: fixed.filter((run) => run.matched.length > 0).length, total: fixed.length } : null,
+  };
+}
+
+export function loadReviewerEval(root = ROOT) {
+  try {
+    return reviewerEval(loadInputs(root));
+  } catch {
+    // Missing or malformed eval inputs should not take the rest of the dashboard offline.
+    return null;
+  }
+}
+
 /** Writes the three pages and status.json into `outDir`; returns the written file names. */
-export function buildDashboard({ observationsDir, outDir }) {
+export function buildDashboard({ observationsDir, outDir, evalRoot = ROOT }) {
   const set = loadLatestSet(observationsDir);
   if (!set) throw new Error(`no observation sidecar (*.json) in ${observationsDir}`);
-  const model = summarize(set);
+  const model = { ...summarize(set), reviewerEval: loadReviewerEval(evalRoot) };
   const pages = { 'index.html': renderOverview, 'observations.html': renderObservations, 'evals.html': renderEvals };
   mkdirSync(outDir, { recursive: true });
   const files = Object.entries(pages).map(([file, render]) => {

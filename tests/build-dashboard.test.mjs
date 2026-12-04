@@ -5,8 +5,10 @@ import { mkdtempSync, writeFileSync, readFileSync, rmSync, existsSync } from 'no
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
+import { loadInputs } from '../scripts/eval-floor.mjs';
+import { summarize as summarizeEvalRuns } from '../scripts/eval-run.mjs';
 import {
-  escapeHtml, formatDate, validateObservationSet, loadLatestSet, summarize, renderOverview, renderObservations, renderEvals, buildDashboard, parseArgs, formatRate, REVIEW_CHAIN, SMALL_SAMPLE, healthStatus, statusJson, LOOP_DASHBOARD_URL,
+  reviewerEval, loadReviewerEval, escapeHtml, formatDate, validateObservationSet, loadLatestSet, summarize, renderOverview, renderObservations, renderEvals, buildDashboard, parseArgs, formatRate, REVIEW_CHAIN, SMALL_SAMPLE, healthStatus, statusJson, LOOP_DASHBOARD_URL,
 } from '../scripts/build-dashboard.mjs';
 
 const SCRIPT = fileURLToPath(new URL('../scripts/build-dashboard.mjs', import.meta.url));
@@ -262,4 +264,81 @@ test('renderers: review_chain strings are escaped', () => {
   m.reviewChain.scope = '<img src=x onerror=1>';
   assert.doesNotMatch(renderEvals(m), /<img src/);
   assert.match(renderEvals(m), /&lt;img src=x onerror=1&gt;/);
+});
+
+test('reviewer eval: uses commit timestamps, exposes only safe fields, separates defect and fixed evidence', () => {
+  const input = loadInputs();
+  const result = input.results[0];
+  const older = structuredClone(result);
+  older.name = 'evals/results/z-sorts-last.json';
+  older.doc.generated = '2026-10-01T00:00:00Z';
+  const newer = structuredClone(result);
+  newer.name = 'evals/results/a-sorts-first.json';
+  newer.doc.generated = '2026-11-25T00:00:00Z';
+  newer.doc.models = ['model-a', 'model-a', 'model-b', '<b>not a model</b>'];
+  newer.doc.raw_dir = '/token/never-publish-this';
+  newer.doc.results.find((r) => r.variant === 'defect').pass = true;
+  newer.doc.summary = summarizeEvalRuns(newer.doc.results);
+
+  const evaluation = reviewerEval({ ...input, results: [older, newer] });
+  assert.equal(evaluation.source, newer.name);
+  assert.equal(evaluation.defects.caught, newer.doc.summary.defect.passed);
+  assert.equal(evaluation.defects.total, newer.doc.summary.defect.runs);
+  assert.equal(evaluation.fixed.repeated, 0);
+  assert.equal(evaluation.fixed.total, newer.doc.summary.fixed.runs);
+  assert.deepEqual(evaluation.models, ['model-a', 'model-b']);
+
+  const m = { ...summarize(set({ review_chain: chain() })), reviewerEval: evaluation };
+  const html = renderEvals(m);
+  assert.match(html, /Committed code-reviewer results and separate review-chain observations/);
+  assert.match(html, /id="code-reviewer-eval".*Known defects caught.*False positives on fixes/s);
+  assert.match(html, /Nov 25, 2026.*model-a, model-b/s);
+  assert.match(html, /a-sorts-first\.json/);
+  assert.match(html, /id="review-chain".*These are proxies from PR history/s);
+  assert.doesNotMatch(html, /never-publish-this|not a model|Not instrumented/);
+});
+
+test('reviewer eval: absent, malformed, and incomplete evidence does not display a score', () => {
+  const dir = tmp();
+  try {
+    assert.equal(loadReviewerEval(dir), null);
+    const input = loadInputs();
+    const latest = input.results[0];
+    const invalid = structuredClone(latest);
+    invalid.doc.results[0] = null;
+    assert.equal(reviewerEval({ ...input, results: [invalid] }), null);
+    const impossible = structuredClone(latest);
+    impossible.doc.results = impossible.doc.results.filter((r) => r.variant === 'defect');
+    impossible.doc.summary = summarizeEvalRuns(impossible.doc.results);
+    assert.equal(reviewerEval({ ...input, results: [impossible] }), null);
+    assert.equal(reviewerEval({ ...input, results: [] }), null);
+    assert.equal(reviewerEval({ ...input, results: [latest, { name: 'bad.json', doc: null }] }), null);
+
+    buildDashboard({ observationsDir: REAL_DIR, outDir: dir, evalRoot: dir });
+    const html = readFileSync(join(dir, 'evals.html'), 'utf8');
+    assert.match(html, /No validated committed result is available/);
+    assert.doesNotMatch(html, /Known defects caught|False positives on fixes|No eval set is versioned/);
+  } finally { rmSync(dir, { recursive: true }); }
+});
+
+test('reviewer eval: missing fixed-match evidence is not zero false positives', () => {
+  const inputs = loadInputs();
+  const latest = structuredClone(inputs.results[0]);
+  delete latest.doc.results.find((r) => r.variant === 'fixed').matched;
+  const reviewer = reviewerEval({ ...inputs, results: [latest] });
+  assert.equal(reviewer.fixed, null);
+  assert.match(renderEvals({ ...summarize(set()), reviewerEval: reviewer }), /False positives on fixes<\/th><td>Not available/);
+});
+
+test('dashboard builds with the actual committed evaluation and preserves status.json contract', () => {
+  const outDir = tmp();
+  try {
+    const evaluation = loadReviewerEval();
+    assert.ok(evaluation);
+    buildDashboard({ observationsDir: REAL_DIR, outDir });
+    const html = readFileSync(join(outDir, 'evals.html'), 'utf8');
+    assert.match(html, new RegExp(`Known defects caught</th><td>${evaluation.defects.caught} / ${evaluation.defects.total}</td>`));
+    assert.match(html, /False positives on fixes/);
+    assert.deepEqual(JSON.parse(readFileSync(join(outDir, 'status.json'), 'utf8')), JSON.parse(statusJson(summarize(loadLatestSet(REAL_DIR)))));
+  } finally { rmSync(outDir, { recursive: true }); }
 });
