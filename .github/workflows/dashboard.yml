@@ -8,6 +8,13 @@ on:
     paths:
       - docs/observations/**
       - scripts/build-dashboard.mjs
+      - scripts/eval-floor.mjs
+      - scripts/eval-run.mjs
+      - evals/results/*.json
+      - evals/code-reviewer/cases.json
+      - evals/code-reviewer/floor.json
+      - tests/fixtures/eval-floor.json
+      - tests/build-dashboard.test.mjs
       - scripts/site-kit/**
       - .github/workflows/dashboard.yml
   workflow_dispatch:
