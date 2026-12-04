@@ -31,8 +31,11 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+      actions: read
       pages: write
       id-token: write
+    env:
+      PAGES_ARTIFACT_NAME: github-pages-${{ github.run_attempt }}
     environment:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
@@ -46,8 +49,42 @@ jobs:
       - run: node --test tests/build-dashboard.test.mjs
       - run: node scripts/build-dashboard.mjs --out _site
       - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
+      - id: upload
+        uses: actions/upload-pages-artifact@v3
         with:
+          name: ${{ env.PAGES_ARTIFACT_NAME }}
           path: _site
+      # Artifact metadata can lag behind a successful upload.
+      - name: Wait for the uploaded Pages artifact
+        timeout-minutes: 2
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PAGES_ARTIFACT_ID: ${{ steps.upload.outputs.artifact_id }}
+        run: |
+          if [[ ! "$PAGES_ARTIFACT_ID" =~ ^[1-9][0-9]*$ ]]; then
+            echo "::error::Pages upload did not return an artifact ID"
+            exit 1
+          fi
+
+          endpoint="repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts"
+          for attempt in {1..12}; do
+            if ids=$(gh api --method GET "$endpoint" -f name="$PAGES_ARTIFACT_NAME" \
+                --jq '.artifacts[] | select(.expired == false) | .id'); then
+              if [[ "$ids" == "$PAGES_ARTIFACT_ID" ]]; then
+                echo "Pages artifact $PAGES_ARTIFACT_NAME ($PAGES_ARTIFACT_ID) is visible"
+                exit 0
+              fi
+              if [[ -n "$ids" ]]; then
+                echo "::error::Unexpected or duplicate artifact for $PAGES_ARTIFACT_NAME"
+                exit 1
+              fi
+            fi
+            if (( attempt < 12 )); then sleep 5; fi
+          done
+          echo "::error::Pages artifact $PAGES_ARTIFACT_NAME ($PAGES_ARTIFACT_ID) did not become visible"
+          exit 1
       - id: deploy
         uses: actions/deploy-pages@v4
+        with:
+          artifact_name: ${{ env.PAGES_ARTIFACT_NAME }}
