@@ -11,6 +11,7 @@ rules/      Stack conventions — Claude Code rules, path-scoped via `paths:` fr
 hooks/      Plugin-only, opt-in PreToolUse context routing (ADR-022)
 scripts/    External I/O — GitHub API, file ops, context extraction (ESM .mjs, Node ≥ 20); mcp-server.mjs exposes them over MCP
 configs/    Versioned non-secret configuration (git.yaml, …)
+skill-kit/  Maintainer-only shared templates; vendored into consumer repos (not plugin skills)
 tests/      Node unit tests (node --test), zero external dependencies
 workspace/  Config files deployed to developer root during onboarding
 docs/adr/      Architecture Decision Records — source of truth for design decisions
@@ -70,7 +71,7 @@ A script whose I/O should be callable from other MCP hosts gets an entry in `scr
 
 Create `rules/your-rule.md` as a convention guide (Markdown only). Scope it with `paths:` frontmatter (glob list) when it only matters for some files; without it the rule loads every session. `paths` is the only frontmatter field Claude Code reads, and invalid YAML silently makes the rule unconditional — `tests/rules.test.mjs` checks both ([ADR-015](docs/adr/ADR-015-conventions-as-path-scoped-rules.md)). Add it to the table in `workspace/CLAUDE.md`.
 
-Not to be confused with an Agent Skill (`<name>/SKILL.md` with `name` + `description`, loaded on demand by the model): this repo ships none.
+Not to be confused with an Agent Skill (`<name>/SKILL.md` with `name` + `description`, loaded on demand by the model): the plugin ships none. `skill-kit/` is a maintainer-side template source; consumers commit the runtime skill and local policy (see `docs/consumer-repos.md`).
 
 ### Script
 
