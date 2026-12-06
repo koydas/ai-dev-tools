@@ -51,3 +51,13 @@ test('shared discovery fails when mirror is absent', t => {
   writeFileSync(f.policy, '# Local policy');
   assert.throws(() => checkSkill(f.root, { shared: true }), /ENOENT/);
 });
+
+test('portable-only skill needs no Claude directory', t => {
+  const f = fixture(t);
+  writeFileSync(f.policy, '# Local policy');
+  const shared = join(f.root, '.agents', 'skills', 'new-adr');
+  mkdirSync(join(shared, '..'), { recursive: true });
+  cpSync(f.dir, shared, { recursive: true });
+  rmSync(join(f.root, '.claude'), { recursive: true, force: true });
+  assert.doesNotThrow(() => checkSkill(f.root, { portableOnly: true }));
+});
