@@ -136,6 +136,8 @@ node --test
 | `docs/mcp-server.md` | MCP server reference — setup, tools, prompts, resources, security model |
 | `docs/consumer-repos.md` | How other repos adopt the plugin and keep their own skills (ADR-018) |
 
+@AGENTS.md
+
 ## Auto-sync
 
-After creating or modifying any file in `agents/` or `commands/`, automatically run `/sync-ai-dev-tools` to deploy the changes to `~/.claude`. `rules/` is linked, not synced.
+After creating or modifying any file in `agents/` or `commands/`, automatically run `/sync-ai-dev-tools` to deploy the changes to `~/.claude`. `rules/` is linked, not synced. The documentation-sync rule is also vendored into consumer AGENTS.md so Codex and cloud sessions receive the invariant.

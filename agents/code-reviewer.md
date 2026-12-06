@@ -42,6 +42,10 @@ Only when the change is on disk: every file listed by the builder (`**Files chan
 
 For each failing check, read the relevant code and decide whether it is blocking. Re-run a check only to confirm a hypothesis — at most once per check.
 
+## Documentation gate
+
+Independently compare changed behavior, interfaces, configuration, examples and operator steps with relevant repository docs. Check the actual diff and documentation rather than trusting the builder's claim. Add a Documentation evidence row: PASS with checked/updated paths, N/A with concrete no-impact reason, FAIL with stale paths, or NOT_RUN with reason. Missing required documentation is blocking; do not return DONE for FAIL or NOT_RUN. Respect repository-local ADR and changelog rules; no forced edits to unrelated docs.
+
 ## Output
 
 ```markdown

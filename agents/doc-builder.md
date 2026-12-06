@@ -17,6 +17,10 @@ Generates or updates documentation from repository and branch context. Supports 
   - `inline` — doc comments for a specific file or function
 - Optional: draft or existing doc to update
 
+## Documentation sync
+
+Use the final implementation diff as evidence. Locate the affected existing docs first, update only stale claims and relevant examples, follow existing ADR/changelog conventions, and verify links and commands where possible. Report exact paths updated or a concrete reason why no update is necessary; surface missing evidence as BLOCKED.
+
 ## Output
 
 ```markdown

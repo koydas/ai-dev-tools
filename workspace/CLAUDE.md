@@ -10,7 +10,7 @@ Conventions are Claude Code rules, linked at `~/.claude/rules/ai-dev-tools/` →
 
 | Rule | Loaded |
 |---|---|
-| `scope-guard`, `wiki-first`, `git-conventions`, `branch-pr` | Every session |
+| `scope-guard`, `wiki-first`, `git-conventions`, `branch-pr`, `documentation-sync` | Every session |
 | `dotnet-repository` | When a `*.cs`, `*.csproj` or `*.sln` file is read or edited |
 | `vue-ui`, `vue-service` | When a `*.vue` file, or a `.ts`/`.js` file under `src/components`, `views`, `services` or `stores`, is read or edited |
 
