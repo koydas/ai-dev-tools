@@ -22,6 +22,14 @@ Each of these is a named pattern documented in [`agent-patterns`](https://github
 
 ---
 
+## Portable engineering standards
+
+The documentation-sync policy is **LLM-agnostic**, independent of the Claude Code plugin: root `AGENTS.md` carries the same Markdown rule across 42 repositories, requiring documentation impact assessment and updates in the same change, with an explicit `UPDATED`, `N/A` or `BLOCKED` outcome. A deterministic checker detects policy drift.
+
+The [`new-adr` skill kit](skill-kit/new-adr/) pilots portable Agent Skills: identical consumer-owned `SKILL.md` and local policy copies in `.claude/skills/` and `.agents/skills/` support Claude Code, Codex and Qwen Code discovery. Other models (including local LLMs and ChatGPT via a suitable host) can receive the same instructions explicitly. The interactive plugin, hooks and optional context shunt remain harness-specific. Static checks verify consistency, not equivalent model behavior; legacy skills have not all been migrated.
+
+[Documentation policy](docs/documentation-sync.md) · [Model and harness portability](docs/portability.md)
+
 ## Get Started
 
 From zero to a first reviewed patch, about five minutes.
