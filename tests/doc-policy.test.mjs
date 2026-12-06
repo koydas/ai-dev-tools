@@ -26,3 +26,9 @@ test('rejects duplication', t => {
 test('rejects missing import', t => {
   assert.throws(() => checkDocPolicy(fixture(t, policy, '# Claude')), /import/);
 });
+
+test('provider-neutral policy does not require CLAUDE.md', t => {
+  const root = fixture(t, policy);
+  rmSync(join(root, 'CLAUDE.md'));
+  assert.doesNotThrow(() => checkDocPolicy(root, { claudeAdapter: false }));
+});

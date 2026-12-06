@@ -10,7 +10,7 @@ An interactive issue-to-patch pipeline for Claude Code: you type one command, a 
 |---|---|
 | **Evidence, not opinion** | The reviewer runs the repo's own tests, lint and type-check (discovered from `CLAUDE.md`, CI workflows and manifests — never invented) and re-executes the builder's evidence. `DONE` requires every row of its Evidence table to be `PASS`, `N/A` or `PRE_EXISTING`. [ADR-009](docs/adr/ADR-009-tool-grounded-review.md) |
 | **A red main doesn't block your PR — or hide** | A failure is `PRE_EXISTING` only if the merge-base's CI failed the same check, with the run URL cited. The base CI results are fetched by a script (`gh-get-check-runs.mjs`), not recalled by the model; the agent matches them and, in doubt, it's `FAIL`. |
-| **Docs stay in sync** | Builders assess documentation impact and update affected docs in the same patch; reviewers block stale documentation. [Documentation sync](docs/documentation-sync.md) |
+| **Docs stay in sync** | Builders assess documentation impact and update affected docs in the same patch; reviewers block stale documentation. [Documentation sync](docs/documentation-sync.md) · [Model/harness portability](docs/portability.md) |
 | **Bug fixes must prove the bug** | Issues are routed to a bug, feature or refactor builder. The bug builder must ship a reproduction test that fails before the fix; the refactor builder must show non-regression. |
 | **Adversarial pass on demand** | `--strict` adds a `code-challenger` agent whose only job is to break the patch before review. |
 | **Never touches your tree behind your back** | Patches land uncommitted; agents never checkout, stash, reset or clean. Fork PRs execute nothing without your explicit approval. |

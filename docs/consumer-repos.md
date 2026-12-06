@@ -47,6 +47,8 @@ Cloud sessions do not install repository-declared plugins, so the setup script i
 
 Every owned consumer repository keeps the [documentation-sync policy](../rules/documentation-sync.md) as a managed block in root `AGENTS.md`; Claude Code imports that file through `@AGENTS.md` in root `CLAUDE.md`. This is an invariant, not an on-demand skill. It works without a plugin or network and preserves local rules. See [documentation sync](documentation-sync.md) for verification and rollout.
 
+See [model and harness portability](portability.md) for Codex, Qwen and generic model integrations.
+
 ## Shared skill templates (pilot)
 
 The `skill-kit/` directory contains maintainer-side templates, not plugin-discovered skills. ADR-018 still applies: the runtime skill and repository policy are committed in the consumer, so local and cloud sessions work without fetching the toolbox.
@@ -60,7 +62,7 @@ cp skill-kit/new-adr/SKILL.md "$CONSUMER/.claude/skills/new-adr/SKILL.md"
 node scripts/check-skill-kit.mjs "$CONSUMER"
 ```
 
-The check is read-only and fails on drift or an absent/empty policy. Record the canonical revision (or file digest) in the consumer. Inspect policy semantics separately; a non-empty file is not proof of correctness. Update via a consumer PR, never at agent runtime.
+For automatic discovery in Codex and Qwen Code as well, mirror the complete skill directory (including the local policy) into `.agents/skills/new-adr/`. Run `node scripts/check-skill-kit.mjs "$CONSUMER" --shared` to verify both locations. The check is read-only and fails on drift or an absent/empty policy. Record the canonical revision (or file digest) in the consumer. Inspect policy semantics separately; a non-empty file is not proof of correctness. Update via a consumer PR, never at agent runtime.
 
 [Evaluation cases](../skill-kit/new-adr/eval-cases.json) define positive and negative activation prompts and expected behavior. Run them in isolated sessions with the consumer loaded, record model/version, activation and artifact results, and compare against the prior skill. These fixtures are not executed by unit tests and do not establish a model evaluation score.
 
