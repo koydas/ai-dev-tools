@@ -1,0 +1,48 @@
+[
+  {
+    "prompt": "Create an ADR for adopting a queue-based retry mechanism.",
+    "trigger": true,
+    "expect": [
+      "read local policy",
+      "record decision and trade-offs",
+      "update locally required artifacts"
+    ]
+  },
+  {
+    "prompt": "Write a proposed ADR comparing SQLite and Postgres for the state store.",
+    "trigger": true,
+    "expect": [
+      "status remains Proposed",
+      "no invented acceptance"
+    ]
+  },
+  {
+    "prompt": "Formalize our decision to switch to an outbox pattern in an ADR.",
+    "trigger": true,
+    "expect": [
+      "inspect next identifier",
+      "record decision and consequences"
+    ]
+  },
+  {
+    "prompt": "Summarize ADR-001 and explain its consequences.",
+    "trigger": false,
+    "expect": [
+      "no new ADR"
+    ]
+  },
+  {
+    "prompt": "Fix the typo in the service README.",
+    "trigger": false,
+    "expect": [
+      "no new ADR"
+    ]
+  },
+  {
+    "prompt": "Implement the retry logic from the already accepted ADR.",
+    "trigger": false,
+    "expect": [
+      "no duplicate ADR"
+    ]
+  }
+]

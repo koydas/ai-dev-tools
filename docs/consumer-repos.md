@@ -43,6 +43,23 @@ Cloud sessions do not install repository-declared plugins, so the setup script i
 2. Put invariants in `CLAUDE.md` / `AGENTS.md`; put multi-step procedures in `.claude/skills/<name>/SKILL.md` (`name` + `description`).
 3. Add a `## Toolbox` section to `CLAUDE.md` and a `docs/claude-code.md`; record an ADR if the repo has an ADR practice.
 
+## Shared skill templates (pilot)
+
+The `skill-kit/` directory contains maintainer-side templates, not plugin-discovered skills. ADR-018 still applies: the runtime skill and repository policy are committed in the consumer, so local and cloud sessions work without fetching the toolbox.
+
+For the `new-adr` pilot, choose a specific ai-dev-tools revision, then from that checkout:
+
+```sh
+mkdir -p "$CONSUMER/.claude/skills/new-adr/references"
+cp skill-kit/new-adr/SKILL.md "$CONSUMER/.claude/skills/new-adr/SKILL.md"
+# Author or preserve references/repo-policy.md in the consumer.
+node scripts/check-skill-kit.mjs "$CONSUMER"
+```
+
+The check is read-only and fails on drift or an absent/empty policy. Record the canonical revision (or file digest) in the consumer. Inspect policy semantics separately; a non-empty file is not proof of correctness. Update via a consumer PR, never at agent runtime.
+
+[Evaluation cases](../skill-kit/new-adr/eval-cases.json) define positive and negative activation prompts and expected behavior. Run them in isolated sessions with the consumer loaded, record model/version, activation and artifact results, and compare against the prior skill. These fixtures are not executed by unit tests and do not establish a model evaluation score.
+
 ## Handoff from the loop's `needs-human`
 
 A PR that autonomous-dev-loop escalates (`needs-human`) is the entry point of Level 1. For a merge conflict (`conflicts-fix`, loop ADR-0059) the comment names the files and the reason (`protected_path`, `model_rejected`, `guard_rejected`, …): merge the base by hand, then `/pr-review` and `/pr-fixer` resume the PR. Both read `mergeable` from `gh-get-pr.mjs`: `/pr-review` flags a `CONFLICTING` PR in its report, `/pr-fixer` stops with `NEEDS_REVIEW` until the conflict is resolved, because fixes written on a stale base do not apply once the base is merged.
