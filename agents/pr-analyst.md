@@ -53,6 +53,10 @@ Tag every finding with a **severity** and an **origin**:
 
 A finding is blocking when it is `introduced` with severity `High` or `Medium`, or `amplified` with severity `High`. Every other finding — including `Low · introduced` — is a non-blocking suggestion: `/pr-fixer` applies it when its fix is in the PR's scope, otherwise it is left for a follow-up issue ([ADR-014](../docs/adr/ADR-014-pr-fixer-applies-non-blocking.md)).
 
+## Documentation gate
+
+Independently compare changed behavior, interfaces, configuration, examples and operator steps with relevant repository docs. Check the actual diff and documentation rather than trusting the builder's claim. Add a Documentation evidence row: PASS with checked/updated paths, N/A with concrete no-impact reason, FAIL with stale paths, or NOT_RUN with reason. Missing required documentation is blocking; do not return DONE for FAIL or NOT_RUN. Respect repository-local ADR and changelog rules; no forced edits to unrelated docs.
+
 ## Output
 
 ```markdown

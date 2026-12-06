@@ -53,3 +53,7 @@ If a `NEEDS_REVIEW` is raised at any stage, the pipeline stops and surfaces:
 - [`agents/code-reviewer.md`](../../agents/code-reviewer.md)
 - [`/ac-check`](ac-check.md) — run the review step alone on an existing branch
 - [`/pr-fixer`](pr-fixer.md) — apply blocking fixes from a review
+
+## Documentation gate
+
+The builder checks documentation impact before handoff; code-reviewer independently verifies the affected docs against the patch. Missing required changes or unassessed impact returns `NEEDS_REVIEW`. See [documentation sync](../documentation-sync.md).

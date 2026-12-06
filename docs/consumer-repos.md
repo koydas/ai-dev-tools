@@ -43,6 +43,10 @@ Cloud sessions do not install repository-declared plugins, so the setup script i
 2. Put invariants in `CLAUDE.md` / `AGENTS.md`; put multi-step procedures in `.claude/skills/<name>/SKILL.md` (`name` + `description`).
 3. Add a `## Toolbox` section to `CLAUDE.md` and a `docs/claude-code.md`; record an ADR if the repo has an ADR practice.
 
+## Mandatory documentation sync
+
+Every owned consumer repository keeps the [documentation-sync policy](../rules/documentation-sync.md) as a managed block in root `AGENTS.md`; Claude Code imports that file through `@AGENTS.md` in root `CLAUDE.md`. This is an invariant, not an on-demand skill. It works without a plugin or network and preserves local rules. See [documentation sync](documentation-sync.md) for verification and rollout.
+
 ## Shared skill templates (pilot)
 
 The `skill-kit/` directory contains maintainer-side templates, not plugin-discovered skills. ADR-018 still applies: the runtime skill and repository policy are committed in the consumer, so local and cloud sessions work without fetching the toolbox.

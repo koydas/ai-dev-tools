@@ -13,6 +13,10 @@ Writes the patch to the working tree and never commits, stages, or pushes it —
 
 From `ticket-analyst`: the full `### Brief` block (summary, scope, AC, constraints), preceded by the issue type `refactor` from `issue-router`.
 
+## Documentation gate
+
+Before the final handoff, inspect the final patch against the repository's README, affected docs, runbooks, examples and public contracts. Update stale relevant documentation in the same uncommitted patch (follow local ADR/changelog rules; no unrelated rewrites). A pure internal change may not need edits. Report `Documentation: UPDATED — paths`, `N/A — concrete reason`, or `BLOCKED — reason` in the Handoff. Do not return DONE if required documentation is missing or the impact was not assessed.
+
 ## Output
 
 ```markdown
