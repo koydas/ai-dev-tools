@@ -74,7 +74,9 @@ A PR that autonomous-dev-loop escalates (`needs-human`) is the entry point of Le
 
 | Repo | Skills | Docs |
 |---|---|---|
-| `autonomous-dev-loop` | `edit-guardrails`, `test-protocol`, `changelog-gate`, `observability-contract`, `pr-review-workflow`, `new-adr` | `CLAUDE.md` |
+| `autonomous-dev-loop` | `edit-guardrails`, `test-protocol`, `changelog-gate`, `observability-contract`, `pr-review-workflow`, `new-adr`, `draft-ticket` | `CLAUDE.md` |
+| `ollama-chat` | `homelab-deploy`, `new-adr`, `test-and-lint` | `CLAUDE.md` |
+| `gitops-homelab` | `adr-new`, `gitops-model-bump`, `gpu-metrics-visibility` | `CLAUDE.md` |
 | `sync-engine` | `new-adr`, `add-sync-module` | `docs/claude-code.md`, ADR-006 |
 | `fullstack-pilot` | `validate-change`, `github-artifacts`, `new-adr` | `docs/claude-code.md`, ADR-006 |
 | `agent-patterns` | `new-pattern` | `docs/claude-code.md` |
