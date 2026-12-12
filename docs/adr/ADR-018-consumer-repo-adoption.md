@@ -9,7 +9,7 @@
 
 ## Decision
 
-1. **Every repository worked on with Claude Code declares the plugin** in `.claude/settings.json` (`extraKnownMarketplaces` + `enabledPlugins`, exactly the two keys of ADR-013 §2). The file is identical across repos.
+1. **Every repository worked on with Claude Code declares the plugin** in `.claude/settings.json` (`extraKnownMarketplaces` + `enabledPlugins`, exactly the two keys of ADR-013 §2). Amendment (2026-12-11, Q1/Q3): this includes `ollama-chat` and `gitops-homelab`. Only the values of these two plugin keys must be identical across repositories. Other top-level settings, including hooks and permissions, remain local.
 2. **Three layers, narrowest wins on conflict:**
 
    | Layer | Lives in | Loaded | Holds |
@@ -36,4 +36,4 @@
 - ✅ Conventions are changed in the repo that owns them, reviewed with the code they govern.
 - ⚠️ Cloud sessions still need the environment setup script; a repo-level file cannot replace it.
 - ⚠️ `sync-claude.mjs` copies `commands/`, `agents/`, `prompts/` only; `rules/` are not available in cloud sessions (ADR-015 links them locally). Open point.
-- ⚠️ The identical `settings.json` is duplicated per repo; a change to the declaration lands N times (two keys, accepted).
+- ⚠️ The shared plugin declaration is duplicated per repo; a change to the declaration lands N times (two keys, accepted).
